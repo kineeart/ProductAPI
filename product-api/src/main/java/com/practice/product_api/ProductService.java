@@ -183,12 +183,22 @@ public ProductResponse stockOut(Long id, StockRequest request) {
     return toResponse(product);
 }
 
-public List<InventoryTransactionResponse> getProductTransactions(Long productId)
+public Page<InventoryTransactionResponse> getProductTransactions(Long productId,TransactionType type, Pageable pageable)
 {
     if(!productRepository.existsById(productId))
     {
         throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
     }
-    return inventoryTransactionRepository.findByProduct_IdOrderByCreatedAtDesc(productId).stream().map(InventoryTransactionResponse::new).toList();
+    Page<InventoryTransaction> transactionpage;
+    if(type != null)
+    {
+ transactionpage = inventoryTransactionRepository.findByProduct_IdAndType(productId,type, pageable);
+    }
+    else{
+     transactionpage = inventoryTransactionRepository.findByProduct_Id(productId, pageable);
+
+    }
+    return transactionpage.map(InventoryTransactionResponse::new);
 }
+
 }
