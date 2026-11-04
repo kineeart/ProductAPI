@@ -15,9 +15,11 @@ import org.springframework.data.domain.Pageable;
 public class ProductService {
 
     private final ProductRepository productRepository;
+private final InventoryTransactionRepository inventoryTransactionRepository;
 
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository, InventoryTransactionRepository inventoryTransactionRepository) {
         this.productRepository = productRepository;
+        this.inventoryTransactionRepository = inventoryTransactionRepository;
     }
 
     public Page<ProductResponse> getAllProducts(Pageable pageable) {
@@ -92,60 +94,92 @@ public Page<ProductResponse> searchProducts(
             ProductSpecifications.withFilters(name,minPrice,maxPrice),pageable
     ).map(this::toResponse);
 }
+
+
+
+
 @Transactional
 public ProductResponse stockIn(Long id, StockRequest request) {
 
+    // 1. Find product with pessimistic lock
     Product product = productRepository.findByIdWithLock(id)
         .orElseThrow(() -> new ResponseStatusException(
-            HttpStatus.NOT_FOUND, "Product not found"
-        ));
+            HttpStatus.NOT_FOUND, "Product not found"));
 
-    int currentQuantity = product.getQuantity();
+    // 2. Get current stock
+    int quantityBefore = product.getQuantity();
     int importQuantity = request.getQuantity();
 
-    if (currentQuantity > 1000 - importQuantity) {
-        throw new ResponseStatusException(
-            HttpStatus.BAD_REQUEST,
-            "Stock quantity exceeds maximum limit"
-        );
-    }
+    // 3. Calculate new stock
+    int quantityAfter = quantityBefore + importQuantity;
 
-    product.setQuantity(currentQuantity + importQuantity);
-    Product productSave = productRepository.save(product);
-    return toResponse(productSave);
+    // 4. Update product stock
+    product.setQuantity(quantityAfter);
+
+    // 5. Create inventory transaction
+    InventoryTransaction transaction = new InventoryTransaction(
+        product,
+        TransactionType.STOCK_IN,
+        importQuantity,
+        quantityBefore,
+        quantityAfter,
+        null,
+        "Restock inventory"
+    );
+
+    // 6. Save transaction history
+    inventoryTransactionRepository.save(transaction);
+
+    // 7. Return updated product
+    return toResponse(product);
 }
-
 @Transactional
 public ProductResponse stockOut(Long id, StockRequest request) {
 
+    // 1. Find product with pessimistic lock
     Product product = productRepository.findByIdWithLock(id)
-            .orElseThrow(() -> new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Product not found"
-            ));
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.NOT_FOUND, "Product not found"));
 
-    int currentStock = product.getQuantity();
-    int requestOut = request.getQuantity();
+    // 2. Get current stock
+    int quantityBefore = product.getQuantity();
+    int exportQuantity = request.getQuantity();
 
-    // Validate maximum export quantity
-    if (requestOut > 999) {
+    // 3. Validate export quantity
+    if (exportQuantity <= 0) {
         throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Maximum export quantity is 999"
-        );
+            HttpStatus.BAD_REQUEST,
+            "Export quantity must be greater than 0");
     }
 
-    // Check available stock
-    if (requestOut > currentStock) {
+    // 4. Check available stock
+    if (exportQuantity > quantityBefore) {
         throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Insufficient stock available"
-        );
+            HttpStatus.BAD_REQUEST,
+            "Insufficient stock available");
     }
 
-    // Update stock
-    product.setQuantity(currentStock - requestOut);
+    // 5. Calculate remaining stock
+    int quantityAfter = quantityBefore - exportQuantity;
 
+    // 6. Update product
+    product.setQuantity(quantityAfter);
+
+    // 7. Create transaction history
+    InventoryTransaction transaction = new InventoryTransaction(
+        product,
+        TransactionType.STOCK_OUT,
+        exportQuantity,
+        quantityBefore,
+        quantityAfter,
+        null,
+        "Export inventory"
+    );
+
+    // 8. Save transaction history
+    inventoryTransactionRepository.save(transaction);
+
+    // 9. Return updated product
     return toResponse(product);
 }
-
 }
