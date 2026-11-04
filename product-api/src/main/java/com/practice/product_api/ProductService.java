@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -91,4 +92,60 @@ public Page<ProductResponse> searchProducts(
             ProductSpecifications.withFilters(name,minPrice,maxPrice),pageable
     ).map(this::toResponse);
 }
+@Transactional
+public ProductResponse stockIn(Long id, StockRequest request) {
+
+    Product product = productRepository.findByIdWithLock(id)
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.NOT_FOUND, "Product not found"
+        ));
+
+    int currentQuantity = product.getQuantity();
+    int importQuantity = request.getQuantity();
+
+    if (currentQuantity > 1000 - importQuantity) {
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST,
+            "Stock quantity exceeds maximum limit"
+        );
+    }
+
+    product.setQuantity(currentQuantity + importQuantity);
+    Product productSave = productRepository.save(product);
+    return toResponse(productSave);
+}
+
+@Transactional
+public ProductResponse stockOut(Long id, StockRequest request) {
+
+    Product product = productRepository.findByIdWithLock(id)
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Product not found"
+            ));
+
+    int currentStock = product.getQuantity();
+    int requestOut = request.getQuantity();
+
+    // Validate maximum export quantity
+    if (requestOut > 999) {
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Maximum export quantity is 999"
+        );
+    }
+
+    // Check available stock
+    if (requestOut > currentStock) {
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Insufficient stock available"
+        );
+    }
+
+    // Update stock
+    product.setQuantity(currentStock - requestOut);
+
+    return toResponse(product);
+}
+
 }
