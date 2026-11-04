@@ -1,0 +1,136 @@
+package com.practice.product_api;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+@ExtendWith(MockitoExtension.class)
+class ProductServiceTest {
+
+    @Mock
+    private ProductRepository productRepository;
+
+    @InjectMocks
+    private ProductService productService;
+
+    private Product product;
+
+    @BeforeEach
+    void setUp() {
+        product = new Product("Laptop", 1000.0, 5);
+    }
+
+    @Test
+    void getProductById_whenProductExists_returnsProductResponse() {
+        when(productRepository.findById(1L))
+                .thenReturn(Optional.of(product));
+
+        ProductResponse response =
+                productService.getProductById(1L);
+
+        assertNotNull(response);
+        assertEquals("Laptop", response.getName());
+        assertEquals(1000.0, response.getPrice());
+        assertEquals(5, response.getQuantity());
+
+        verify(productRepository).findById(1L);
+    }
+
+    @Test
+    void getProductById_whenProductDoesNotExist_throwsNotFound() {
+        when(productRepository.findById(99L))
+                .thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> productService.getProductById(99L)
+        );
+
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                exception.getStatusCode()
+        );
+    }
+
+    @Test
+    void searchProducts_withValidFilters_returnsProductPage() {
+        Pageable pageable = PageRequest.of(0, 5);
+
+        Page<Product> productPage = new PageImpl<>(
+                List.of(product),
+                pageable,
+                1
+        );
+
+        when(productRepository.findAll(
+                any(Specification.class),
+                eq(pageable)
+        )).thenReturn(productPage);
+
+        Page<ProductResponse> result =
+                productService.searchProducts(
+                        "lap",
+                        100.0,
+                        2000.0,
+                        pageable
+                );
+
+        assertEquals(1, result.getTotalElements());
+        assertEquals("Laptop", result.getContent().get(0).getName());
+
+        verify(productRepository).findAll(
+                any(Specification.class),
+                eq(pageable)
+        );
+    }
+
+    @Test
+    void searchProducts_whenMinimumPriceExceedsMaximumPrice_throwsBadRequest() {
+        Pageable pageable = PageRequest.of(0, 5);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> productService.searchProducts(
+                        "lap",
+                        2000.0,
+                        100.0,
+                        pageable
+                )
+        );
+
+        assertEquals(
+                HttpStatus.BAD_REQUEST,
+                exception.getStatusCode()
+        );
+    }
+	@Test void deleteProduct_whenProductExists_deletesProduct()
+	{
+		when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+		productService.deleteProduct(1L);
+		verify(productRepository).findById(1L);
+		verify(productRepository).delete(product);
+	}
+}
