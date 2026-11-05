@@ -182,4 +182,13 @@ public ProductResponse stockOut(Long id, StockRequest request) {
     // 9. Return updated product
     return toResponse(product);
 }
+
+public List<InventoryTransactionResponse> getProductTransactions(Long productId)
+{
+    if(!productRepository.existsById(productId))
+    {
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
+    }
+    return inventoryTransactionRepository.findByProduct_IdOrderByCreatedAtDesc(productId).stream().map(InventoryTransactionResponse::new).toList();
+}
 }

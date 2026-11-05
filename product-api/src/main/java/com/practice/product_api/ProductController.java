@@ -77,6 +77,24 @@ public Page<ProductResponse> searchProducts(
             pageable
     );
 }
+@PostMapping("/api/products/{id}/stock-in")
+public ProductResponse stockIn(@PathVariable Long id, @RequestBody StockRequest request) {
+    return productService.stockIn(id, request);
+}
+
+
+@PostMapping("/api/products/{id}/stock-out")
+public ProductResponse stockOut(@PathVariable Long id, @RequestBody StockRequest request) {
+    return productService.stockOut(id, request);
+}
+
+
+@GetMapping("/api/products/{productId}/transactions")
+public List<InventoryTransactionResponse> getProductTransactions(@PathVariable  Long productId)
+{
+   
+    return productService.getProductTransactions(productId);
+}
 
 }
   

@@ -63,4 +63,39 @@ public InventoryTransaction(
 protected void onCreate() {
     createdAt = LocalDateTime.now();
 }
+   public Long getId() {
+        return id;
+    }
+
+    public Product getProduct() { 
+        return product;
+    }
+
+    public TransactionType getType() {
+        return type;
+    }
+
+    public Integer getQuantity() {
+        return quantity;
+    }
+
+    public Integer getQuantityBefore() {
+        return quantityBefore;
+    }
+
+    public Integer getQuantityAfter() {
+        return quantityAfter;
+    }
+
+    public Long getPerformedBy() {
+        return performedBy;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
 }
