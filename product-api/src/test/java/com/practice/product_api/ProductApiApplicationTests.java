@@ -33,6 +33,9 @@ class ProductServiceTest {
     @Mock
     private ProductRepository productRepository;
 
+    @Mock
+    private InventoryTransactionRepository inventoryTransactionRepository;
+
     @InjectMocks
     private ProductService productService;
 
@@ -133,4 +136,15 @@ class ProductServiceTest {
 		verify(productRepository).findById(1L);
 		verify(productRepository).delete(product);
 	}
+
+        @Test
+        void createProduct_whenValidRequest_returnsProductResponse()
+        {
+                CreateProductRequest request = new CreateProductRequest();
+                request.setName("Mouse");
+                request.setPrice(500.0);
+                request.setQuantity(10);
+                when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
+                
+        }
 }

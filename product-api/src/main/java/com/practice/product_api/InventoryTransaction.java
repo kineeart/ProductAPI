@@ -2,6 +2,8 @@ package com.practice.product_api;
 
 import java.time.LocalDateTime;
 
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -12,9 +14,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
 @Entity 
-@Table (name ="inventory_transactions")
+@Table (name ="inventory_transactions",
+     indexes = {
+        @Index(
+            name = "idx_transaction_product_created",
+            columnList = "product_id, created_at"
+        )
+    }
+)
+
 public class InventoryTransaction {
     @Id 
     @GeneratedValue (strategy = GenerationType.IDENTITY)
