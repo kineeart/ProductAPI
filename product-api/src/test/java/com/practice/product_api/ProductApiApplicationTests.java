@@ -129,7 +129,8 @@ class ProductServiceTest {
                 exception.getStatusCode()
         );
     }
-	@Test void deleteProduct_whenProductExists_deletesProduct()
+	@Test 
+        void deleteProduct_whenProductExists_deletesProduct()
 	{
 		when(productRepository.findById(1L)).thenReturn(Optional.of(product));
 		productService.deleteProduct(1L);
@@ -138,13 +139,40 @@ class ProductServiceTest {
 	}
 
         @Test
-        void createProduct_whenValidRequest_returnsProductResponse()
-        {
-                CreateProductRequest request = new CreateProductRequest();
-                request.setName("Mouse");
-                request.setPrice(500.0);
-                request.setQuantity(10);
-                when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
-                
-        }
+    void createProduct_whenValidRequest_returnsProductResponse()
+    {
+       CreateProductRequest request = new CreateProductRequest("Mouse", 100.0, 10);
+       when(productRepository.save(any(Product.class)))
+       .thenAnswer(invocation ->{
+        Product saveProduct = invocation.getArgument(0);
+        return saveProduct;
+       });
+
+        ProductResponse response = productService.createProduct(request);
+        assertNotNull(response);
+        assertEquals("Mouse", response.getName());
+        assertEquals("100.0", response.getPrice());
+        assertEquals("10", response.getQuantity());
+        verify(productRepository).save(any(Product.class));
+    }
+
+    @Test
+void updateProduct_whenProductExists_updatesProduct()
+{
+        Product exProduct = new Product("Mouse", 50.0, 10);
+        UpdateProductRequest request = new UpdateProductRequest("Keyboard", 1500.0 ,5);
+
+        when(productRepository.findById(1L)).thenReturn(Optional.of(exProduct));
+        when(productRepository.save(any(Product.class))). thenAnswer(
+                invocation -> invocation.getArgument(0));
+        ProductResponse response  = productService.updateProduct(1L, request);
+
+        assertNotNull(response);
+        assertEquals("Keyboard", response);
+        assertEquals(1500.0, response);
+        assertEquals(5, response);
+
+        verify(productRepository).findById(1L);
+        verify(productRepository).save(exProduct);
+}
 }

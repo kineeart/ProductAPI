@@ -15,6 +15,13 @@ public class UpdateProductRequest {
     @PositiveOrZero(message = "Quantity must be zero or greater")
     private int quantity;
 
+    public UpdateProductRequest(String name, double price, int quantity)
+    {
+        this.name = name;
+        this.price = price;
+        this.quantity = quantity;
+    }
+
     public UpdateProductRequest() {
     }
 
