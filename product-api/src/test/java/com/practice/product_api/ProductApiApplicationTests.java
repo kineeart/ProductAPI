@@ -7,14 +7,16 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
+import static org.mockito.Mockito.never;
 import java.util.List;
 import java.util.Optional;
+
+import javax.crypto.AEADBadTagException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -151,8 +153,8 @@ class ProductServiceTest {
         ProductResponse response = productService.createProduct(request);
         assertNotNull(response);
         assertEquals("Mouse", response.getName());
-        assertEquals("100.0", response.getPrice());
-        assertEquals("10", response.getQuantity());
+        assertEquals(100.0, response.getPrice());
+        assertEquals(10, response.getQuantity());
         verify(productRepository).save(any(Product.class));
     }
 
@@ -168,11 +170,141 @@ void updateProduct_whenProductExists_updatesProduct()
         ProductResponse response  = productService.updateProduct(1L, request);
 
         assertNotNull(response);
-        assertEquals("Keyboard", response);
-        assertEquals(1500.0, response);
-        assertEquals(5, response);
+        assertEquals("Keyboard", response.getName());
+        assertEquals(1500.0, response.getPrice());
+        assertEquals(5, response.getQuantity());
 
         verify(productRepository).findById(1L);
         verify(productRepository).save(exProduct);
+}
+/*=====================Unit Test for Stock In================================== */
+
+@Test
+void stockIn_whenProductExists_updatesQuantityAndSavesTransaction() {
+    StockRequest request = new StockRequest(5);
+
+    when(productRepository.findByIdWithLock(1L))
+            .thenReturn(Optional.of(product));
+
+    ProductResponse response = productService.stockIn(1L, request);
+
+    assertEquals(10, response.getQuantity());
+    assertEquals(10, product.getQuantity());
+
+    ArgumentCaptor<InventoryTransaction> captor =
+            ArgumentCaptor.forClass(InventoryTransaction.class);
+
+    verify(inventoryTransactionRepository).save(captor.capture());
+
+    InventoryTransaction transaction = captor.getValue();
+
+    assertEquals(TransactionType.STOCK_IN, transaction.getType());
+    assertEquals(5, transaction.getQuantity());
+    assertEquals(5, transaction.getQuantityBefore());
+    assertEquals(10, transaction.getQuantityAfter());
+    assertEquals(product, transaction.getProduct());
+
+    verify(productRepository).findByIdWithLock(1L);
+}
+@Test
+void stockIn_whenProductDoesNotExist_throwsNotFound() {
+    StockRequest request = new StockRequest(5);
+
+    when(productRepository.findByIdWithLock(99L))
+            .thenReturn(Optional.empty());
+
+    ResponseStatusException exception = assertThrows(
+            ResponseStatusException.class,
+            () -> productService.stockIn(99L, request)
+    );
+
+    assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+
+    verify(inventoryTransactionRepository, never())
+            .save(any(InventoryTransaction.class));
+}
+/*=====================Unit Test for Stock Out================================== */
+@Test
+void stockOut_whenSufficientStock_updatesQuantityAndSavesTransaction() {
+    StockRequest request = new StockRequest(3);
+
+    when(productRepository.findByIdWithLock(1L))
+            .thenReturn(Optional.of(product));
+
+    ProductResponse response = productService.stockOut(1L, request);
+
+    assertEquals(2, response.getQuantity());
+    assertEquals(2, product.getQuantity());
+
+    ArgumentCaptor<InventoryTransaction> captor =
+            ArgumentCaptor.forClass(InventoryTransaction.class);
+
+    verify(inventoryTransactionRepository).save(captor.capture());
+
+    InventoryTransaction transaction = captor.getValue();
+
+    assertEquals(TransactionType.STOCK_OUT, transaction.getType());
+    assertEquals(3, transaction.getQuantity());
+    assertEquals(5, transaction.getQuantityBefore());
+    assertEquals(2, transaction.getQuantityAfter());
+    assertEquals(product, transaction.getProduct());
+}
+
+@Test
+void stockOut_whenInsufficientStock_throwsBadRequest() {
+    StockRequest request = new StockRequest(10);
+
+    when(productRepository.findByIdWithLock(1L))
+            .thenReturn(Optional.of(product));
+
+    ResponseStatusException exception = assertThrows(
+            ResponseStatusException.class,
+            () -> productService.stockOut(1L, request)
+    );
+
+    assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+    // Số lượng tồn kho không được thay đổi
+    assertEquals(5, product.getQuantity());
+
+    // Không được lưu transaction thất bại
+    verify(inventoryTransactionRepository, never())
+            .save(any(InventoryTransaction.class));
+}
+@Test
+void stockOut_whenQuantityIsZero_throwsBadRequest() {
+    StockRequest request = new StockRequest(0);
+
+    when(productRepository.findByIdWithLock(1L))
+            .thenReturn(Optional.of(product));
+
+    ResponseStatusException exception = assertThrows(
+            ResponseStatusException.class,
+            () -> productService.stockOut(1L, request)
+    );
+
+    assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+
+    assertEquals(5, product.getQuantity());
+
+    verify(inventoryTransactionRepository, never())
+            .save(any(InventoryTransaction.class));
+}
+@Test
+void stockOut_whenProductDoesNotExist_throwsNotFound() {
+    StockRequest request = new StockRequest(3);
+
+    when(productRepository.findByIdWithLock(99L))
+            .thenReturn(Optional.empty());
+
+    ResponseStatusException exception = assertThrows(
+            ResponseStatusException.class,
+            () -> productService.stockOut(99L, request)
+    );
+
+    assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+
+    verify(inventoryTransactionRepository, never())
+            .save(any(InventoryTransaction.class));
 }
 }
