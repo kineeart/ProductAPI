@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.anyLong;
 import java.util.List;
 import java.util.Optional;
 
@@ -307,4 +308,125 @@ void stockOut_whenProductDoesNotExist_throwsNotFound() {
     verify(inventoryTransactionRepository, never())
             .save(any(InventoryTransaction.class));
 }
+
+/*=====================Unit Test for Product and History ===============*/
+@Test
+void getAllProducts_returnsProductPage() {
+    Pageable pageable = PageRequest.of(0, 5);
+
+    Page<Product> productPage = new PageImpl<>(
+            List.of(product),
+            pageable,
+            1
+    );
+
+    when(productRepository.findAll(pageable))
+            .thenReturn(productPage);
+
+    Page<ProductResponse> result =
+            productService.getAllProducts(pageable);
+
+    assertEquals(1, result.getTotalElements());
+    assertEquals("Laptop", result.getContent().get(0).getName());
+    assertEquals(1000.0, result.getContent().get(0).getPrice());
+    assertEquals(5, result.getContent().get(0).getQuantity());
+
+    verify(productRepository).findAll(pageable);
+}
+
+@Test
+void getProductTransactions_whenTypeProvided_returnsFilteredTransactions() {
+    Pageable pageable = PageRequest.of(0, 5);
+
+    when(productRepository.existsById(1L))
+            .thenReturn(true);
+
+    when(inventoryTransactionRepository
+            .findByProduct_IdAndType(1L, TransactionType.STOCK_IN, pageable))
+            .thenReturn(Page.empty(pageable));
+
+    Page<InventoryTransactionResponse> result =
+            productService.getProductTransactions(
+                    1L,
+                    TransactionType.STOCK_IN,
+                    pageable
+            );
+
+    assertNotNull(result);
+    assertEquals(0, result.getTotalElements());
+
+    verify(productRepository).existsById(1L);
+
+    verify(inventoryTransactionRepository)
+            .findByProduct_IdAndType(
+                    1L,
+                    TransactionType.STOCK_IN,
+                    pageable
+            );
+
+    verify(inventoryTransactionRepository, never())
+            .findByProduct_Id(anyLong(), any(Pageable.class));
+}
+
+@Test
+void getProductTransactions_whenTypeIsNull_returnsAllTransactions() {
+    Pageable pageable = PageRequest.of(0, 5);
+
+    when(productRepository.existsById(1L))
+            .thenReturn(true);
+
+    when(inventoryTransactionRepository
+            .findByProduct_Id(1L, pageable))
+            .thenReturn(Page.empty(pageable));
+
+    Page<InventoryTransactionResponse> result =
+            productService.getProductTransactions(
+                    1L,
+                    null,
+                    pageable
+            );
+
+    assertNotNull(result);
+    assertEquals(0, result.getTotalElements());
+
+    verify(inventoryTransactionRepository)
+            .findByProduct_Id(1L, pageable);
+
+    verify(inventoryTransactionRepository, never())
+            .findByProduct_IdAndType(
+                    anyLong(),
+                    any(TransactionType.class),
+                    any(Pageable.class)
+            );
+}
+
+@Test
+void getProductTransactions_whenProductDoesNotExist_throwsNotFound() {
+    Pageable pageable = PageRequest.of(0, 5);
+
+    when(productRepository.existsById(99L))
+            .thenReturn(false);
+
+    ResponseStatusException exception = assertThrows(
+            ResponseStatusException.class,
+            () -> productService.getProductTransactions(
+                    99L,
+                    null,
+                    pageable
+            )
+    );
+
+    assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+
+    verify(inventoryTransactionRepository, never())
+            .findByProduct_Id(anyLong(), any(Pageable.class));
+
+    verify(inventoryTransactionRepository, never())
+            .findByProduct_IdAndType(
+                    anyLong(),
+                    any(TransactionType.class),
+                    any(Pageable.class)
+            );
+}
+
 }
