@@ -68,7 +68,17 @@ Page<Product> result = productRepository.findByNameContainingIgnoreCase("Laptop"
 assertEquals(2, result.getTotalElements());
 }
 
+void  shouldReturnProductsWithPagination()
+{
+    productRepository.save(new Product("Laptop A", 100.0, 5));
+productRepository.save(new Product("laptop B", 50.0, 10));
+productRepository.save(new Product("mouse", 50.0, 10));
+Page<Product> result = productRepository.findAll(PageRequest.of(0,2));
 
+assertEquals(3, result.getTotalElements());
+assertEquals(2, result.getTotalPages());
+assertEquals(2, result.getContent().size());
+}
 
 }
 
