@@ -5,11 +5,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 
 import static org.junit.jupiter.api.Assertions.*;
 @DataJpaTest
@@ -52,4 +57,40 @@ class ProductRepositoryIntegrationTest {
         assertEquals(1000.0, foundProduct.getPrice());
         assertEquals(5, foundProduct.getQuantity());
     }
+
+    @Test
+void shouldFindProductsByNameIgnoringCase() {
+    // Arrange
+    productRepository.save(new Product("Laptop Dell", 1000.0, 5));
+    productRepository.save(new Product("Laptop Asus", 1200.0, 3));
+    productRepository.save(new Product("Mouse Logitech", 50.0, 10));
+
+    // Act
+    Page<Product> result = productRepository
+            .findByNameContainingIgnoreCase(
+                    "laptop",
+                    Pageable.unpaged()
+            );
+
+    // Assert
+    assertEquals(2, result.getTotalElements());
+}
+
+@Test
+void shouldReturnProductsWithPagination() {
+    // Arrange
+    productRepository.save(new Product("Laptop Dell", 1000.0, 5));
+    productRepository.save(new Product("Laptop Asus", 1200.0, 3));
+    productRepository.save(new Product("Mouse Logitech", 50.0, 10));
+
+    // Act
+    Page<Product> result = productRepository.findAll(
+            PageRequest.of(0, 2)
+    );
+
+    // Assert
+    assertEquals(2, result.getContent().size());
+    assertEquals(3, result.getTotalElements());
+    assertEquals(2, result.getTotalPages());
+}
 }
