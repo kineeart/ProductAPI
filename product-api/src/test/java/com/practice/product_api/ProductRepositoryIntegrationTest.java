@@ -93,4 +93,57 @@ void shouldReturnProductsWithPagination() {
     assertEquals(3, result.getTotalElements());
     assertEquals(2, result.getTotalPages());
 }
+
+/*======================Integration Test for Specification============================ */
+@Test
+void shouldFilterProductsByName() {
+    // Arrange
+    productRepository.save(new Product("Laptop Dell", 1000.0, 5));
+    productRepository.save(new Product("Laptop Asus", 1200.0, 3));
+    productRepository.save(new Product("Mouse Logitech", 50.0, 10));
+
+    // Act
+    Page<Product> result = productRepository.findAll(
+            ProductSpecifications.withFilters("laptop", null, null),
+            Pageable.unpaged()
+    );
+
+    // Assert
+    assertEquals(2, result.getTotalElements());
+}
+
+@Test
+void shouldFilterProductsByMaxPrice() {
+    // Arrange
+    productRepository.save(new Product("Laptop", 1000.0, 5));
+    productRepository.save(new Product("Mouse", 50.0, 10));
+    productRepository.save(new Product("Monitor", 500.0, 3));
+
+    // Act
+    Page<Product> result = productRepository.findAll(
+            ProductSpecifications.withFilters(null, null, 500.0),
+            Pageable.unpaged()
+    );
+
+    // Assert
+    assertEquals(2, result.getTotalElements());
+}
+
+@Test
+void shouldFilterProductsByNameAndPriceRange() {
+    // Arrange
+    productRepository.save(new Product("Laptop Dell", 1000.0, 5));
+    productRepository.save(new Product("Laptop Asus", 1500.0, 3));
+    productRepository.save(new Product("Laptop HP", 2000.0, 4));
+    productRepository.save(new Product("Mouse Logitech", 100.0, 10));
+
+    // Act
+    Page<Product> result = productRepository.findAll(
+            ProductSpecifications.withFilters("laptop", 1000.0, 1500.0),
+            Pageable.unpaged()
+    );
+
+    // Assert
+    assertEquals(2, result.getTotalElements());
+}
 }
