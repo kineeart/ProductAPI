@@ -17,13 +17,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.PageRequest;
 
 import static org.junit.jupiter.api.Assertions.*;
-
 @DataJpaTest
 @Testcontainers
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-class ProductRepositoryIntegrationTest
-{
-    
+class ProductRepositoryIntegrationTest {
+
     @Container
     static final MySQLContainer<?> mysql =
             new MySQLContainer<>("mysql:8.4");
@@ -42,44 +40,110 @@ class ProductRepositoryIntegrationTest
     private ProductRepository productRepository;
 
     @Test
-void shouldSaveAndFindProduct()
-{
-    Product product = new Product("Laptop", 100.0, 5);
+    void shouldSaveAndFindProduct() {
+        // Arrange
+        Product product = new Product("Laptop", 1000.0, 5);
 
-    Product saveProduct = productRepository.saveAndFlush(product);
+        // Act
+        Product savedProduct = productRepository.saveAndFlush(product);
 
-    assertNotNull(saveProduct.getId());
+        // Assert
+        assertNotNull(savedProduct.getId());
 
-    Product foundProduct = productRepository.findById(saveProduct.getId()).orElseThrow();
-    assertEquals("laptop", foundProduct.getName());
-    assertEquals(100.0, foundProduct.getPrice());
-    assertEquals(5, foundProduct.getQuantity());
+        Product foundProduct = productRepository.findById(savedProduct.getId())
+                .orElseThrow();
+
+        assertEquals("Laptop", foundProduct.getName());
+        assertEquals(1000.0, foundProduct.getPrice());
+        assertEquals(5, foundProduct.getQuantity());
+    }
+
+    @Test
+void shouldFindProductsByNameIgnoringCase() {
+    // Arrange
+    productRepository.save(new Product("Laptop Dell", 1000.0, 5));
+    productRepository.save(new Product("Laptop Asus", 1200.0, 3));
+    productRepository.save(new Product("Mouse Logitech", 50.0, 10));
+
+    // Act
+    Page<Product> result = productRepository
+            .findByNameContainingIgnoreCase(
+                    "laptop",
+                    Pageable.unpaged()
+            );
+
+    // Assert
+    assertEquals(2, result.getTotalElements());
 }
 
 @Test
-void shouldfindByNameContainingIgnoreCase()
-{
-productRepository.save(new Product("Laptop A", 100.0, 5));
-productRepository.save(new Product("laptop B", 50.0, 10));
-productRepository.save(new Product("mouse", 50.0, 10));
+void shouldReturnProductsWithPagination() {
+    // Arrange
+    productRepository.save(new Product("Laptop Dell", 1000.0, 5));
+    productRepository.save(new Product("Laptop Asus", 1200.0, 3));
+    productRepository.save(new Product("Mouse Logitech", 50.0, 10));
 
-Page<Product> result = productRepository.findByNameContainingIgnoreCase("Laptop", Pageable.unpaged());
+    // Act
+    Page<Product> result = productRepository.findAll(
+            PageRequest.of(0, 2) // lấy trang đầu tiên, hiển thị 2 sản phẩm
+    );
 
-assertEquals(2, result.getTotalElements());
+    // Assert
+    assertEquals(2, result.getContent().size());
+    assertEquals(3, result.getTotalElements());
+    assertEquals(2, result.getTotalPages());
 }
 
-void  shouldReturnProductsWithPagination()
-{
-    productRepository.save(new Product("Laptop A", 100.0, 5));
-productRepository.save(new Product("laptop B", 50.0, 10));
-productRepository.save(new Product("mouse", 50.0, 10));
-Page<Product> result = productRepository.findAll(PageRequest.of(0,2));
+/*======================Integration Test for Specification============================ */
+@Test
+void shouldFilterProductsByName() {
+    // Arrange
+    productRepository.save(new Product("Laptop Dell", 1000.0, 5));
+    productRepository.save(new Product("Laptop Asus", 1200.0, 3));
+    productRepository.save(new Product("Mouse Logitech", 50.0, 10));
 
-assertEquals(3, result.getTotalElements());
-assertEquals(2, result.getTotalPages());
-assertEquals(2, result.getContent().size());
+    // Act
+    Page<Product> result = productRepository.findAll(
+            ProductSpecifications.withFilters("laptop", null, null),
+            Pageable.unpaged()
+    );
+
+    // Assert
+    assertEquals(2, result.getTotalElements());
 }
 
+@Test
+void shouldFilterProductsByMaxPrice() {
+    // Arrange
+    productRepository.save(new Product("Laptop", 1000.0, 5));
+    productRepository.save(new Product("Mouse", 50.0, 10));
+    productRepository.save(new Product("Monitor", 500.0, 3));
+
+    // Act
+    Page<Product> result = productRepository.findAll(
+            ProductSpecifications.withFilters(null, null, 500.0),
+            Pageable.unpaged()
+    );
+
+    // Assert
+    assertEquals(2, result.getTotalElements());
 }
 
+@Test
+void shouldFilterProductsByNameAndPriceRange() {
+    // Arrange
+    productRepository.save(new Product("Laptop Dell", 1000.0, 5));
+    productRepository.save(new Product("Laptop Asus", 1500.0, 3));
+    productRepository.save(new Product("Laptop HP", 2000.0, 4));
+    productRepository.save(new Product("Mouse Logitech", 100.0, 10));
 
+    // Act
+    Page<Product> result = productRepository.findAll(
+            ProductSpecifications.withFilters("laptop", 1000.0, 1500.0),
+            Pageable.unpaged()
+    );
+
+    // Assert
+    assertEquals(2, result.getTotalElements());
+}
+}
