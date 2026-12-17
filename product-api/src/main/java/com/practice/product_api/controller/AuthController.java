@@ -11,6 +11,8 @@ import com.practice.product_api.dto.RegisterRequest;
 import com.practice.product_api.dto.RegisterResponse;
 
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.PostMapping;
+
 
 @RestController
 @RequestMapping("/api/auth")
@@ -22,6 +24,13 @@ public class AuthController
         this.authService = authService;
     }
 
+    @PostMapping("/register")
+    public String postMethodName(@RequestBody String entity) {
+        //TODO: process POST request
+        
+        return entity;
+    }
+    
   public ResponseEntity<RegisterResponse> register(
    @Valid @RequestBody RegisterRequest request
   )
