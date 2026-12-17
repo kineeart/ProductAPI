@@ -1,5 +1,7 @@
 package com.practice.product_api;
 
+import com.practice.product_api.dto.LoginRequest;
+import com.practice.product_api.dto.LoginResponse;
 import com.practice.product_api.dto.RegisterRequest;
 import com.practice.product_api.dto.RegisterResponse;
 
@@ -16,7 +18,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
+
+import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -92,4 +98,42 @@ class AuthServiceTest {
         verify(userRepository, never()).save(any(User.class));
         verify(passwordEncoder, never()).encode(anyString());
     }
+    @Test
+void shouldLoginSuccessfully() {
+    User user = new User("usertest", "encodedPassword");
+
+    when(userRepository.findByUsername("usertest"))
+            .thenReturn(Optional.of(user));
+
+    when(passwordEncoder.matches("password123", "encodedPassword"))
+            .thenReturn(true);
+
+    LoginRequest request = new LoginRequest("usertest", "password123");
+
+    LoginResponse response = authService.login(request);
+
+    assertEquals("Login successful", response.getMessage());
+}
+
+
+
+@Test
+void shouldRejectLoginWithWrongPassword() {
+    User user = new User("usertest", "encodedPassword");
+
+    when(userRepository.findByUsername("usertest"))
+            .thenReturn(Optional.of(user));
+
+    when(passwordEncoder.matches("wrongPassword", "encodedPassword"))
+            .thenReturn(false);
+
+    LoginRequest request = new LoginRequest("usertest", "wrongPassword");
+
+    ResponseStatusException exception = assertThrows(
+            ResponseStatusException.class,
+            () -> authService.login(request)
+    );
+
+    assertEquals(401, exception.getStatusCode().value());
+}
 }
