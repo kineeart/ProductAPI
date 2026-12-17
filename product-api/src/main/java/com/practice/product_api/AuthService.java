@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.practice.product_api.dto.LoginRequest;
+import com.practice.product_api.dto.LoginResponse;
 import com.practice.product_api.dto.RegisterRequest;
 import com.practice.product_api.dto.RegisterResponse;
 
@@ -48,5 +50,17 @@ public class AuthService {
                 savedUser.getId(),
                 savedUser.getUsername()
         );
+    }
+
+    public LoginResponse login(LoginRequest loginRequest)
+    {
+        User user = userRepository.findByUsername(loginRequest.getUsername())
+        .orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"khong dung"));
+        
+        if( !passwordEncoder.matches(loginRequest.getPassword(), user.getPassword()))
+        {
+         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "khong dung");
+        }
+        return new LoginResponse("Thay roi");
     }
 }
