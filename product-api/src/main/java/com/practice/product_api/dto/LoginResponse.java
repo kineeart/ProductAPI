@@ -1,14 +1,21 @@
+
 package com.practice.product_api.dto;
 
 public class LoginResponse {
 
-    private String message;
+    private String accessToken;
+    private String tokenType;
 
-    public LoginResponse(String message) {
-        this.message = message;
+    public LoginResponse(String accessToken) {
+        this.accessToken = accessToken;
+        this.tokenType = "Bearer";
     }
 
-    public String getMessage() {
-        return message;
+    public String getAccessToken() {
+        return accessToken;
+    }
+
+    public String getTokenType() {
+        return tokenType;
     }
 }

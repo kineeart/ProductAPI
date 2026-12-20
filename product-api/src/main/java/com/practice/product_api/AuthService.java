@@ -10,19 +10,22 @@ import com.practice.product_api.dto.LoginRequest;
 import com.practice.product_api.dto.LoginResponse;
 import com.practice.product_api.dto.RegisterRequest;
 import com.practice.product_api.dto.RegisterResponse;
+import com.practice.product_api.service.JwtService;
 
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-
+        private final JwtService jwtService;
     public AuthService(
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     @Transactional
@@ -61,6 +64,7 @@ public class AuthService {
         {
          throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "khong dung");
         }
-        return new LoginResponse("Thay roi");
+        String token = jwtService.generateToken(user.getUsername());
+        return new LoginResponse(token);
     }
 }
