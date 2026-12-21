@@ -121,7 +121,7 @@ void shoudLoginSuccessfully()
 
 @Test
 void shouldRejectLoginWithWrongPassword() {
-    User user = new User("usertest", "encodedPassword");
+    User user = new User("usertest", "encodedPassword",Role.USER);
 
     when(userRepository.findByUsername("usertest"))
             .thenReturn(Optional.of(user));
