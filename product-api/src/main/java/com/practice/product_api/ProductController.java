@@ -1,7 +1,6 @@
 
 package com.practice.product_api;
 
-import java.util.List;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,8 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
+
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,11 +18,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PutMapping;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
@@ -39,7 +35,7 @@ public class ProductController {
         this.productService = productService;
     }
 
-    @GetMapping("/api/products")
+    @GetMapping
     public Page<ProductResponse> getProducts(
             @PageableDefault (size = 5, sort = "id", direction = Sort.Direction.ASC) Pageable pageable)
             {
@@ -48,31 +44,31 @@ public class ProductController {
       
     
 
-    @GetMapping("/api/products/{id}")
+    @GetMapping("/{id}")
     public ProductResponse getProductById(@PathVariable Long id) {
         return productService.getProductById(id);
     }
  
     @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping("/api/products")
+    @PostMapping
     public ProductResponse createProduct(@Valid @RequestBody CreateProductRequest request)
     {
         return productService.createProduct(request);
     }
     @PreAuthorize("hasRole('ADMIN')")
-    @PutMapping("/api/products/{id}")
+    @PutMapping("/{id}")
     public ProductResponse updateProduct(@PathVariable Long id,@Valid  @RequestBody UpdateProductRequest request) {
     
         return productService.updateProduct(id, request);
     }
     @PreAuthorize("hasRole('ADMIN')")
-    @DeleteMapping ("/api/products/{id}")
+    @DeleteMapping ("/{id}")
     public void deleteProduct(@PathVariable  Long id)
     {
 productService.deleteProduct(id);
     }
 
-@GetMapping("/api/products/search")
+@GetMapping("/search")
 public Page<ProductResponse> searchProducts(
         @RequestParam(required = false) String name,
         @RequestParam(required = false) Double minPrice,
@@ -86,13 +82,14 @@ public Page<ProductResponse> searchProducts(
             pageable
     );
 }
-@PostMapping("/api/products/{id}/stock-in")
+@PreAuthorize("hasRole('ADMIN')")
+@PostMapping("/{id}/stock-in")
 public ProductResponse stockIn(@PathVariable Long id, @RequestBody StockRequest request) {
     return productService.stockIn(id, request);
 }
 
-
-@PostMapping("/api/products/{id}/stock-out")
+@PreAuthorize("hasRole('ADMIN')")
+@PostMapping("/{id}/stock-out")
 public ProductResponse stockOut(@PathVariable Long id, @RequestBody StockRequest request) {
     return productService.stockOut(id, request);
 }
