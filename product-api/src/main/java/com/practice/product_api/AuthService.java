@@ -44,7 +44,7 @@ public class AuthService {
 
         User user = new User(
                 request.getUsername(),
-                encodedPassword
+                encodedPassword,Role.USER
         );
 
         User savedUser = userRepository.save(user);
