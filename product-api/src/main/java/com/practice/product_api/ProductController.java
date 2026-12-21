@@ -25,6 +25,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @Valid
@@ -52,18 +53,19 @@ public class ProductController {
         return productService.getProductById(id);
     }
  
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/api/products")
     public ProductResponse createProduct(@Valid @RequestBody CreateProductRequest request)
     {
         return productService.createProduct(request);
     }
-
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/api/products/{id}")
     public ProductResponse updateProduct(@PathVariable Long id,@Valid  @RequestBody UpdateProductRequest request) {
     
         return productService.updateProduct(id, request);
     }
-
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping ("/api/products/{id}")
     public void deleteProduct(@PathVariable  Long id)
     {
