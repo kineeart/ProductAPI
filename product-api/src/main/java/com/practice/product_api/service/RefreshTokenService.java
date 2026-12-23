@@ -1,6 +1,5 @@
 
 package com.practice.product_api.service;
-
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Instant;
