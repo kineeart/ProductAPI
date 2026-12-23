@@ -11,22 +11,27 @@ import com.practice.product_api.dto.LoginResponse;
 import com.practice.product_api.dto.RegisterRequest;
 import com.practice.product_api.dto.RegisterResponse;
 import com.practice.product_api.service.JwtService;
+import com.practice.product_api.service.RefreshTokenService;
 
 @Service
 public class AuthService {
 
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
-        private final JwtService jwtService;
-    public AuthService(
-            UserRepository userRepository,
-            PasswordEncoder passwordEncoder,
-            JwtService jwtService
-    ) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.jwtService = jwtService;
-    }
+   private final UserRepository userRepository;
+private final PasswordEncoder passwordEncoder;
+private final JwtService jwtService;
+private final RefreshTokenService refreshTokenService;
+
+public AuthService(
+        UserRepository userRepository,
+        PasswordEncoder passwordEncoder,
+        JwtService jwtService,
+        RefreshTokenService refreshTokenService
+) {
+    this.userRepository = userRepository;
+    this.passwordEncoder = passwordEncoder;
+    this.jwtService = jwtService;
+    this.refreshTokenService = refreshTokenService;
+}
 
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
@@ -54,17 +59,32 @@ public class AuthService {
                 savedUser.getUsername()
         );
     }
+public LoginResponse login(LoginRequest request) {
 
-    public LoginResponse login(LoginRequest loginRequest)
-    {
-        User user = userRepository.findByUsername(loginRequest.getUsername())
-        .orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"khong dung"));
-        
-        if( !passwordEncoder.matches(loginRequest.getPassword(), user.getPassword()))
-        {
-         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "khong dung");
-        }
-        String token = jwtService.generateToken(user.getUsername());
-        return new LoginResponse(token);
+    User user = userRepository.findByUsername(request.getUsername())
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Invalid username or password"
+            ));
+
+    if (!passwordEncoder.matches(
+            request.getPassword(),
+            user.getPassword()
+    )) {
+        throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "Invalid username or password"
+        );
     }
+
+    String accessToken = jwtService.generateToken(user.getUsername());
+
+    String refreshToken = refreshTokenService.createRefreshToken(user);
+
+    return new LoginResponse(
+            accessToken,
+            refreshToken,
+            jwtService.getExpiration() / 1000
+    );
+}
 }
